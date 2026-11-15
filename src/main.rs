@@ -25,8 +25,8 @@ fn main() {
             println!("yami-play {}", env!("CARGO_PKG_VERSION"));
             return;
         }
-        Some("-h") | Some("--help") => {
-            println!("yami-play [FILE|DIR|URL…] | install | uninstall | deps | shot [-o DIR] [--lang en]\n\nkeys: space pause · ←/→ 5 s (shift 1 s, ctrl 30 s) · ↑/↓ volume · f fullscreen · m mute\n      n/p next/previous · [ ] speed · a audio · s subtitles · l repeat · x pixel scaling\n      c save frame · , . frame step · 1…9 jump to 10…90 % · i details · q quit");
+        Some("-h") | Some("--help") | Some("help") => {
+            println!("yami-play [FILE|DIR|URL…]   play files, a folder (in name order) or a link\nyami-play install | uninstall | deps\nyami-play shot [-o DIR] [--lang en]\n\nkeys: space pause · ←/→ 5 s (shift 1 s, ctrl 30 s) · ↑/↓ volume · f fullscreen · m mute\n      n/p next/previous · [ ] speed · a audio · s subtitles · l repeat · x pixel scaling\n      c save frame · , . frame step · 1…9 jump to 10…90 % · i details · q quit");
             return;
         }
         Some("shot") => std::process::exit(shot(&args[1..])),
