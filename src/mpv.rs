@@ -182,7 +182,11 @@ impl Mpv {
     }
 
     pub fn err(&self, e: c_int) -> String {
-        unsafe { CStr::from_ptr((self.api.error_string)(e)) }.to_string_lossy().to_string()
+        let p = unsafe { (self.api.error_string)(e) };
+        if p.is_null() {
+            return format!("mpv error {e}");
+        }
+        unsafe { CStr::from_ptr(p) }.to_string_lossy().to_string()
     }
 
     pub fn option(&mut self, k: &str, v: &str) {
@@ -221,7 +225,11 @@ impl Mpv {
     /// следующее событие без ожидания
     pub fn event(&self) -> Option<Event> {
         loop {
-            let e = unsafe { &*(self.api.wait_event)(self.h, 0.0) };
+            let raw = unsafe { (self.api.wait_event)(self.h, 0.0) };
+            if raw.is_null() {
+                return None;
+            }
+            let e = unsafe { &*raw };
             match e.id {
                 EV_NONE => return None,
                 EV_SHUTDOWN => return Some(Event::Shutdown),
@@ -234,14 +242,23 @@ impl Mpv {
                     return Some(Event::EndFile(err));
                 }
                 EV_PROPERTY_CHANGE => {
+                    if e.data.is_null() {
+                        continue;
+                    }
                     let p = unsafe { &*(e.data as *const RawProp) };
+                    if p.name.is_null() {
+                        continue;
+                    }
                     let name = unsafe { CStr::from_ptr(p.name) }.to_string_lossy().to_string();
                     let v = unsafe {
                         if p.data.is_null() {
                             Val::None
                         } else {
                             match p.format {
-                                FMT_STRING => Val::Str(CStr::from_ptr(*(p.data as *const *const c_char)).to_string_lossy().to_string()),
+                                FMT_STRING => {
+                                    let s = *(p.data as *const *const c_char);
+                                    if s.is_null() { Val::None } else { Val::Str(CStr::from_ptr(s).to_string_lossy().to_string()) }
+                                }
                                 FMT_FLAG => Val::Flag(*(p.data as *const c_int) != 0),
                                 FMT_INT64 => Val::Int(*(p.data as *const i64)),
                                 FMT_DOUBLE => Val::Num(*(p.data as *const f64)),

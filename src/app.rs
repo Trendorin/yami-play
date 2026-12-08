@@ -114,6 +114,7 @@ pub fn run(mut p: P) -> i32 {
     let pics = pictures();
     let opts: Vec<(&str, String)> = vec![
         ("config", "no".into()),
+        ("load-scripts", "no".into()),
         ("vo", "libmpv".into()),
         ("hwdec", "auto-copy-safe".into()),
         ("terminal", "no".into()),
