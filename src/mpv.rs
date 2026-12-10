@@ -159,19 +159,22 @@ impl Mpv {
         if e < 0 {
             return Err(m.err(e));
         }
-        // будильник живёт до конца процесса: mpv может позвать его до самого destroy
-        let wake: &'static (dyn Fn() + Send + Sync) = Box::leak(wake);
-        let ctx = Box::leak(Box::new(wake)) as *mut &'static (dyn Fn() + Send + Sync) as *mut c_void;
-        unsafe extern "C" fn cb(d: *mut c_void) {
-            let f = &*(d as *const &'static (dyn Fn() + Send + Sync));
-            f();
-        }
         let api_type = CString::new("sw").unwrap();
         let mut params = [RenderParam { ty: RP_API_TYPE, data: api_type.as_ptr() as *mut c_void }, RenderParam { ty: RP_INVALID, data: std::ptr::null_mut() }];
         let mut rc = std::ptr::null_mut();
         let e = unsafe { (m.api.rc_create)(&mut rc, h, params.as_mut_ptr()) };
         if e < 0 {
             return Err(m.err(e));
+        }
+        if rc.is_null() {
+            return Err("mpv_render_context_create".into());
+        }
+        // будильник живёт до конца процесса: mpv может позвать его до самого destroy
+        let wake: &'static (dyn Fn() + Send + Sync) = Box::leak(wake);
+        let ctx = Box::leak(Box::new(wake)) as *mut &'static (dyn Fn() + Send + Sync) as *mut c_void;
+        unsafe extern "C" fn cb(d: *mut c_void) {
+            let f = &*(d as *const &'static (dyn Fn() + Send + Sync));
+            f();
         }
         m.rc = rc;
         unsafe {
@@ -281,12 +284,16 @@ impl Mpv {
     /// нарисовать текущий кадр в буфер XRGB8888 (порядок байт b,g,r,x — «bgr0»), не дожидаясь
     /// его времени: темп задают кадры композитора
     pub fn render(&self, buf: &mut [u32], w: i32, h: i32) {
-        if w <= 0 || h <= 0 || buf.len() < (w * h) as usize {
+        if w <= 0 || h <= 0 {
+            return;
+        }
+        let pixels = (w as usize).checked_mul(h as usize);
+        if pixels.is_none_or(|n| n > buf.len()) {
             return;
         }
         let mut size = [w as c_int, h as c_int];
         let fmt = c"bgr0";
-        let mut stride: usize = w as usize * 4;
+        let Some(mut stride) = (w as usize).checked_mul(std::mem::size_of::<u32>()) else { return };
         let mut block: c_int = 0;
         let mut params = [
             RenderParam { ty: RP_SW_SIZE, data: size.as_mut_ptr() as *mut c_void },
