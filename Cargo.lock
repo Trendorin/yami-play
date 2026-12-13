@@ -678,7 +678,7 @@ dependencies = [
 
 [[package]]
 name = "yami-play"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "calloop",
  "calloop-wayland-source",
