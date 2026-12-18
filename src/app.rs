@@ -18,7 +18,7 @@ use smithay_client_toolkit::{
     registry::{ProvidesRegistryState, RegistryState},
     registry_handlers,
     seat::{
-        keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers},
+        keyboard::{KeyEvent, KeyboardHandler, Keymap, Keysym, Modifiers, RawModifiers},
         pointer::{cursor_shape::CursorShapeManager, PointerEvent, PointerEventKind, PointerHandler},
         Capability, SeatHandler, SeatState,
     },
@@ -70,6 +70,7 @@ pub struct App {
     pointer: Option<wl_pointer::WlPointer>,
     keyboard: Option<wl_keyboard::WlKeyboard>,
     mods: Modifiers,
+    layouts: crate::layouts::Layouts,
     drag: Option<Drag>,
     press_act: Option<Act>,
     last_click: Option<Instant>,
@@ -234,6 +235,7 @@ pub fn run(mut p: P) -> i32 {
         pointer: None,
         keyboard: None,
         mods: Modifiers::default(),
+        layouts: crate::layouts::Layouts::default(),
         drag: None,
         press_act: None,
         last_click: None,
@@ -499,31 +501,38 @@ impl App {
             Keysym::Return | Keysym::KP_Enter | Keysym::F11 => p.btn("full"),
             Keysym::BackSpace => p.btn("speed"),
             Keysym::XF86_AudioMute => p.btn("mute"),
-            _ => match e.raw_code {
-                // по физическим клавишам — и в русской раскладке
-                16 if c => p.btn("close"), // ctrl+q
-                16 => p.btn("close"),      // q
-                37 => p.btn("play"),       // k
-                36 => p.seek_rel(-10.0),   // j
-                38 => p.btn("loop"),       // l
-                33 => p.btn("full"),       // f
-                50 => p.btn("mute"),       // m
-                49 => p.go(1),             // n
-                25 => p.go(-1),            // p
-                30 => p.btn("audio"),      // a
-                31 => p.btn("subs"),       // s
-                45 => p.btn("pixel"),      // x
-                46 => p.btn("shot"),       // c
-                23 => p.btn("info"),       // i
-                18 => p.btn("folder"),     // e
-                26 => p.btn("slower"),     // [
-                27 => p.btn("faster"),     // ]
-                51 => p.btn("frameback"),  // ,
-                52 => p.btn("frame"),      // .
-                // 1…9 и 0 — к 10 %…90 % и в начало
-                2..=10 => p.seek_frac((e.raw_code - 1) as f64 / 10.0, true),
-                11 => p.seek_frac(0.0, true),
-                _ => {}
+            // 1…9 и 0 — к 10 %…90 % и в начало: ряд цифр — цифры в любой раскладке (на AZERTY — с
+            // Shift), а по букве раскладки 6 на AZERTY была бы минусом
+            _ if (2..=10).contains(&e.raw_code) => p.seek_frac((e.raw_code - 1) as f64 / 10.0, true),
+            _ if e.raw_code == 11 => p.seek_frac(0.0, true),
+            // по букве раскладки (AZERTY, QWERTZ, Dvorak), в русской — по первой латинской
+            _ => match self.layouts.chord(e.raw_code) {
+                Some('q') => p.btn("close"), // и ctrl+q
+                Some('k') => p.btn("play"),
+                Some('j') => p.seek_rel(-10.0),
+                Some('l') => p.btn("loop"),
+                Some('f') => p.btn("full"),
+                Some('m') => p.btn("mute"),
+                Some('n') => p.go(1),
+                Some('p') => p.go(-1),
+                Some('a') => p.btn("audio"),
+                Some('s') => p.btn("subs"),
+                Some('x') => p.btn("pixel"),
+                Some('c') => p.btn("shot"),
+                Some('i') => p.btn("info"),
+                Some('e') => p.btn("folder"),
+                Some('[') => p.btn("slower"),
+                Some(']') => p.btn("faster"),
+                Some(',') => p.btn("frameback"),
+                Some('.') => p.btn("frame"),
+                // знаки, которых в раскладке нет без Shift или AltGr (на AZERTY . [ ])
+                _ => match e.keysym {
+                    Keysym::bracketleft => p.btn("slower"),
+                    Keysym::bracketright => p.btn("faster"),
+                    Keysym::comma => p.btn("frameback"),
+                    Keysym::period => p.btn("frame"),
+                    _ => {}
+                },
             },
         }
         self.effects();
@@ -742,8 +751,15 @@ impl KeyboardHandler for App {
         self.key(&e);
     }
     fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
-    fn update_modifiers(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, m: Modifiers, _: RawModifiers, _: u32) {
+    fn update_modifiers(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, m: Modifiers, _: RawModifiers, layout: u32) {
         self.mods = m;
+        self.layouts.active = layout as usize;
+    }
+    // раскладки для сочетаний: новая карта приходит при входе в окно и при смене раскладок в композиторе
+    fn update_keymap(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, km: Keymap<'_>) {
+        let active = self.layouts.active;
+        self.layouts = crate::layouts::Layouts::from_string(km.as_string());
+        self.layouts.active = active;
     }
 }
 
