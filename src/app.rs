@@ -84,6 +84,9 @@ pub struct App {
     fonts: Fonts,
     icons: Icons,
     p: P,
+    mpris: crate::mpris::Mpris,
+    /// перемотка закончилась, а новой позиции от mpv ещё нет: Seeked — с ней
+    seek_wait: bool,
     quit: bool,
     title: String,
     ui_was: bool,
@@ -211,6 +214,17 @@ pub fn run(mut p: P) -> i32 {
         }
     };
     let font = p.look.font("view").to_string();
+    // MPRIS: команды с шины приходят в цикл событий, как ввод
+    let (mtx, mrx) = calloop::channel::channel();
+    handle
+        .insert_source(mrx, |e, _, app: &mut App| {
+            if let calloop::channel::Event::Msg(f) = e {
+                app.p.fx.push(f);
+                app.effects();
+            }
+        })
+        .expect("mpris source");
+    let mpris = crate::mpris::spawn(&p, mtx);
     let mut app = App {
         conn: conn.clone(),
         qh: qh.clone(),
@@ -247,6 +261,8 @@ pub fn run(mut p: P) -> i32 {
         fonts: Fonts::with(&font),
         icons: Icons::new(""),
         p,
+        mpris,
+        seek_wait: false,
         quit: false,
         title: String::new(),
         ui_was: true,
@@ -272,10 +288,12 @@ pub fn run(mut p: P) -> i32 {
 impl App {
     /// события mpv и новые кадры
     fn pump(&mut self) {
+        let mut pos_seen = false;
         while let Some(e) = self.mpv.event() {
             match e {
                 Event::Prop(k, v) => {
                     let was_paused = self.p.paused;
+                    pos_seen |= k == "time-pos";
                     self.p.prop(&k, v);
                     if k == "time-pos" && !self.p.ui_visible() {
                         // время на спрятанных панелях не рисуем
@@ -292,6 +310,7 @@ impl App {
                     self.dirty = true;
                 }
                 Event::VideoReconfig => self.dirty = true,
+                Event::Restart => self.seek_wait = true,
                 Event::EndFile(err) => {
                     if let Some(e) = err {
                         self.p.toast(e.clone());
@@ -302,6 +321,11 @@ impl App {
                 Event::Shutdown => self.quit = true,
             }
         }
+        if self.seek_wait && pos_seen {
+            self.seek_wait = false;
+            self.mpris.seeked(self.p.pos);
+        }
+        self.mpris.sync(&self.p);
         if self.mpv.frame_ready() {
             self.dirty = true;
         }

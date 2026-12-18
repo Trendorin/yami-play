@@ -18,6 +18,7 @@ desktop, and works on its own on any Wayland compositor: no yami shell needed.
 - Speed, frame stepping, loop, a sharp «pixel» scaling for pixel art and old games, a frame saved as
   PNG into Pictures.
 - Keeps the screen awake while playing, hides the cursor, shows the letterbox in the theme's colour.
+- Answers the media keys, playerctl and the yami shell over MPRIS: play, pause, seek, next, volume.
 
 ## Install
 
