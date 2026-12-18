@@ -499,32 +499,43 @@ impl App {
             Keysym::Return | Keysym::KP_Enter | Keysym::F11 => p.btn("full"),
             Keysym::BackSpace => p.btn("speed"),
             Keysym::XF86_AudioMute => p.btn("mute"),
-            _ => match e.raw_code {
-                // по физическим клавишам — и в русской раскладке
-                16 if c => p.btn("close"), // ctrl+q
-                16 => p.btn("close"),      // q
-                37 => p.btn("play"),       // k
-                36 => p.seek_rel(-10.0),   // j
-                38 => p.btn("loop"),       // l
-                33 => p.btn("full"),       // f
-                50 => p.btn("mute"),       // m
-                49 => p.go(1),             // n
-                25 => p.go(-1),            // p
-                30 => p.btn("audio"),      // a
-                31 => p.btn("subs"),       // s
-                45 => p.btn("pixel"),      // x
-                46 => p.btn("shot"),       // c
-                23 => p.btn("info"),       // i
-                18 => p.btn("folder"),     // e
-                26 => p.btn("slower"),     // [
-                27 => p.btn("faster"),     // ]
-                51 => p.btn("frameback"),  // ,
-                52 => p.btn("frame"),      // .
-                // 1…9 и 0 — к 10 %…90 % и в начало
-                2..=10 => p.seek_frac((e.raw_code - 1) as f64 / 10.0, true),
-                11 => p.seek_frac(0.0, true),
-                _ => {}
-            },
+            _ => {
+                let code = match e.keysym.key_char().filter(|ch| ch.is_ascii()).map(|ch| ch.to_ascii_lowercase()) {
+                    Some('q') => 16, Some('k') => 37, Some('j') => 36, Some('l') => 38, Some('f') => 33,
+                    Some('m') => 50, Some('n') => 49, Some('p') => 25, Some('a') => 30, Some('s') => 31,
+                    Some('x') => 45, Some('c') => 46, Some('i') => 23, Some('e') => 18,
+                    Some('[') => 26, Some(']') => 27, Some(',') => 51, Some('.') => 52,
+                    Some('0') => 11, Some('1') => 2, Some('2') => 3, Some('3') => 4, Some('4') => 5,
+                    Some('5') => 6, Some('6') => 7, Some('7') => 8, Some('8') => 9, Some('9') => 10,
+                    _ => e.raw_code,
+                };
+                match code {
+                    // по символу на латинских раскладках (AZERTY/QWERTZ/Dvorak) и по физической клавише на нелатинских (#1)
+                    16 if c => p.btn("close"), // ctrl+q
+                    16 => p.btn("close"),      // q
+                    37 => p.btn("play"),       // k
+                    36 => p.seek_rel(-10.0),   // j
+                    38 => p.btn("loop"),       // l
+                    33 => p.btn("full"),       // f
+                    50 => p.btn("mute"),       // m
+                    49 => p.go(1),             // n
+                    25 => p.go(-1),            // p
+                    30 => p.btn("audio"),      // a
+                    31 => p.btn("subs"),       // s
+                    45 => p.btn("pixel"),      // x
+                    46 => p.btn("shot"),       // c
+                    23 => p.btn("info"),       // i
+                    18 => p.btn("folder"),     // e
+                    26 => p.btn("slower"),     // [
+                    27 => p.btn("faster"),     // ]
+                    51 => p.btn("frameback"),  // ,
+                    52 => p.btn("frame"),      // .
+                    // 1…9 и 0 — к 10 %…90 % и в начало
+                    2..=10 => p.seek_frac((code - 1) as f64 / 10.0, true),
+                    11 => p.seek_frac(0.0, true),
+                    _ => {}
+                }
+            }
         }
         self.effects();
     }
