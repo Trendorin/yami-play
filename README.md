@@ -63,6 +63,10 @@ by commas.
 | A, S, L | next audio track, next subtitles, loop the file |
 | X, C, I, E | pixel scaling, save the frame, details, open its folder |
 | Home, Esc or Q | from the start, close |
+| 1…9, 0 | to 10 %…90 %, to the start |
+
+Letter keys follow your layout: K is where K is on AZERTY, QWERTZ or Dvorak, and in Russian, Greek
+or another non-Latin layout they take the keys of your first Latin one.
 
 ## Look and themes
 
