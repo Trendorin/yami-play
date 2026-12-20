@@ -210,7 +210,7 @@ pub fn run(mut p: P) -> i32 {
             _ => None,
         }
     };
-    let font = p.look.font("view").to_string();
+    let font = p.look.font("play").to_string();
     let mut app = App {
         conn: conn.clone(),
         qh: qh.clone(),
@@ -311,10 +311,10 @@ impl App {
 
     fn tick(&mut self) {
         if self.p.look.stale() {
-            let font = self.p.look.font("view").to_string();
+            let font = self.p.look.font("play").to_string();
             self.p.look = crate::look::Look::load("play");
-            if self.p.look.font("view") != font {
-                self.fonts = Fonts::with(self.p.look.font("view"));
+            if self.p.look.font("play") != font {
+                self.fonts = Fonts::with(self.p.look.font("play"));
             }
             crate::i18n::set(&self.p.look.lang);
             self.dirty = true;

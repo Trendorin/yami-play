@@ -480,7 +480,7 @@ fn bottom(ui: &mut Ui, p: &P, w: i32, h: i32) {
             let kk = p.seek_drag.unwrap_or(((mx - track.x as f64) / track.w as f64).clamp(0.0, 1.0));
             let s = yami_px::clock(kk * p.dur);
             let tw = ui.f.width(PX, &s) + 16;
-            let tx = (track.x + (track.w as f64 * kk) as i32 - tw / 2).clamp(4, w - tw - 4);
+            let tx = (track.x + (track.w as f64 * kk) as i32 - tw / 2).clamp(4, (w - tw - 4).max(4));
             let tr = R::new(tx, r.y - 28, tw, 22);
             ui.cv.pxbox(tr, &BoxStyle::new(t.panel, t.red));
             ui.cv.text_center(ui.f, PX, tr, &s, t.text);
@@ -547,7 +547,7 @@ fn bottom(ui: &mut Ui, p: &P, w: i32, h: i32) {
             if !s.is_empty() {
                 let s = crate::i18n::tr(s);
                 let sw = ui.f.width(PX, s) + 18;
-                let tr = R::new(((mx as i32) - sw / 2).clamp(4, w - sw - 4), r.y - 28, sw, 22);
+                let tr = R::new(((mx as i32) - sw / 2).clamp(4, (w - sw - 4).max(4)), r.y - 28, sw, 22);
                 ui.cv.pxbox(tr, &BoxStyle::new(t.panel, t.red));
                 ui.cv.text_center(ui.f, PX, tr, s, t.text);
             }

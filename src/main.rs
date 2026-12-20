@@ -87,7 +87,7 @@ fn shot(args: &[String]) -> i32 {
     i18n::audit(audit);
     yami_px::gfx::watch_text(args.iter().any(|a| a == "--fit"));
     let _ = std::fs::create_dir_all(&out);
-    let mut fonts = font::Fonts::with(look.font("view"));
+    let mut fonts = font::Fonts::with(look.font("play"));
     let mut ic = icons::Icons::new("");
     let mut bad = 0;
     let t = look.theme;
