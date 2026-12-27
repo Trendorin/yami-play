@@ -8,7 +8,6 @@ const PL: &[(&str, &str)] = &[
     ("decoder", "dekoder"),
     ("details", "szczegóły"),
     ("details · i", "szczegóły · i"),
-    ("end of file", "koniec pliku"),
     ("file", "plik"),
     ("folder", "folder"),
     ("format", "format"),

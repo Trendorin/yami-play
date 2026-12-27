@@ -8,7 +8,6 @@ const ES: &[(&str, &str)] = &[
     ("decoder", "decodificador"),
     ("details", "detalles"),
     ("details · i", "detalles · i"),
-    ("end of file", "fin del archivo"),
     ("file", "archivo"),
     ("folder", "carpeta"),
     ("format", "formato"),

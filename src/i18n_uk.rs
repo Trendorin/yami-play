@@ -8,7 +8,6 @@ const UK: &[(&str, &str)] = &[
     ("decoder", "декодер"),
     ("details", "подробиці"),
     ("details · i", "подробиці · i"),
-    ("end of file", "кінець файлу"),
     ("file", "файл"),
     ("folder", "тека"),
     ("format", "формат"),

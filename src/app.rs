@@ -449,11 +449,9 @@ impl App {
             vp.set_destination(w, h);
         }
         surf.damage_buffer(0, 0, pw, ph);
-        // кадры композитора задают темп, пока идёт видео или анимация
-        if self.anim || (video && !self.p.paused) {
-            surf.frame(&self.qh, surf.clone());
-            self.frame_pending = true;
-        }
+        // темп задаёт композитор: и видео, и анимации, и движению мыши (до 1000 событий в секунду)
+        surf.frame(&self.qh, surf.clone());
+        self.frame_pending = true;
         let _ = buffer.attach_to(&surf);
         surf.commit();
     }

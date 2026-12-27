@@ -137,5 +137,4 @@ const PAIRS: &[(&str, &str)] = &[
     ("сведения · i", "details · i"),
     ("во весь экран · f", "fullscreen · f"),
     ("нет файлов", "no files"),
-    ("файл кончился", "end of file"),
 ];

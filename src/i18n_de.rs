@@ -8,7 +8,6 @@ const DE: &[(&str, &str)] = &[
     ("decoder", "Decoder"),
     ("details", "Details"),
     ("details · i", "Details · i"),
-    ("end of file", "Dateiende"),
     ("file", "Datei"),
     ("folder", "Ordner"),
     ("format", "Format"),

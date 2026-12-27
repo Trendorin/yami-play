@@ -7,7 +7,6 @@ const PT_BR: &[(&str, &str)] = &[
     ("decoder", "decodificador"),
     ("details", "detalhes"),
     ("details · i", "detalhes · i"),
-    ("end of file", "fim do arquivo"),
     ("file", "arquivo"),
     ("folder", "pasta"),
     ("format", "formato"),
