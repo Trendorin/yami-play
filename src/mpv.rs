@@ -15,6 +15,7 @@ pub const EV_SHUTDOWN: c_int = 1;
 pub const EV_END_FILE: c_int = 7;
 pub const EV_FILE_LOADED: c_int = 8;
 pub const EV_VIDEO_RECONFIG: c_int = 17;
+pub const EV_PLAYBACK_RESTART: c_int = 21;
 pub const EV_PROPERTY_CHANGE: c_int = 22;
 
 // render.h
@@ -131,6 +132,8 @@ pub enum Event {
     Prop(String, Val),
     FileLoaded,
     VideoReconfig,
+    /// перемотка (или старт файла) закончилась: воспроизведение идёт с новой точки
+    Restart,
     /// файл кончился: ошибка, если была
     EndFile(Option<String>),
     Shutdown,
@@ -238,6 +241,7 @@ impl Mpv {
                 EV_SHUTDOWN => return Some(Event::Shutdown),
                 EV_FILE_LOADED => return Some(Event::FileLoaded),
                 EV_VIDEO_RECONFIG => return Some(Event::VideoReconfig),
+                EV_PLAYBACK_RESTART => return Some(Event::Restart),
                 EV_END_FILE => {
                     let d = e.data as *const RawEndFile;
                     // 4 — MPV_END_FILE_REASON_ERROR
